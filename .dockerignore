@@ -1,0 +1,7 @@
+node_modules
+.git
+.github
+index.html
+*.md
+.DS_Store
+.env

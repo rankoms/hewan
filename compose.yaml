@@ -1,0 +1,7 @@
+services:
+  hewan:
+    image: ghcr.io/rankoms/hewan:latest
+    container_name: hewan
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:80"
