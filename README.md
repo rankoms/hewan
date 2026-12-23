@@ -25,21 +25,12 @@ Di server, dengan `compose.yaml` dari repo ini:
 docker compose pull && docker compose up -d
 ```
 
-Game berjalan di port 8080. Untuk port lain: `PORT=9000 docker compose up -d`.
+Game berjalan di `127.0.0.1:3003`. Tambahkan ke Caddyfile:
 
-Contoh reverse proxy Nginx untuk `hewan.randykomara.my.id`:
-
-```nginx
-server {
-    listen 80;
-    server_name hewan.randykomara.my.id;
-
-    location / {
-        proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
+```
+hewan.randykomara.my.id {
+        reverse_proxy 127.0.0.1:3003
 }
 ```
 
-Lalu aktifkan HTTPS: `sudo certbot --nginx -d hewan.randykomara.my.id`.
+Lalu muat ulang Caddy: `sudo systemctl reload caddy`. HTTPS diurus otomatis oleh Caddy setelah DNS domain mengarah ke server.

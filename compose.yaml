@@ -4,4 +4,5 @@ services:
     container_name: hewan
     restart: unless-stopped
     ports:
-      - "${PORT:-8080}:80"
+      # Hanya untuk Caddy di server yang sama, tidak terbuka ke internet.
+      - "127.0.0.1:3003:80"
