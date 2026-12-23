@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY build.mjs ./
 COPY src ./src
+COPY rekaman ./rekaman
 RUN npm run build
 
 FROM nginx:stable-alpine

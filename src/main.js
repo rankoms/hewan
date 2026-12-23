@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HEWAN } from './hewan.js';
+import { SET, SEMPURNA, bukan, jawaban } from './naskah.js';
 import { KENDARAAN, BAHAN } from './kendaraan.js';
 import { buatHewan } from './bentuk.js';
 import { buatDunia } from './dunia.js';
@@ -32,10 +33,6 @@ scene.add(senter, senter.target);
 const pantul = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
 /* ---------- Gambar ---------- */
-const SET = {
-  hewan: { daftar: HEWAN, tanya: 'Hewan apa ini?', hebat: 'Hebat! Kamu kenal banyak hewan', tamat: 'Semua hewan sudah ditemukan!' },
-  kendaraan: { daftar: KENDARAAN, tanya: 'Kendaraan apa ini?', hebat: 'Hebat! Kamu kenal banyak kendaraan', tamat: 'Semua kendaraan sudah ditemukan!' },
-};
 const tempatDef = (d) => (d.laut ? 'laut' : d.tempat ?? 'hutan');
 const simpanan = new Map();
 function ambil(def) {
@@ -106,9 +103,9 @@ function tebak(h, tombol) {
   if (h !== def) {
     salah++;
     tombol.disabled = true; tombol.classList.add('salah');
-    $('pesan').textContent = `Bukan ${h.nama}. Coba lagi!`;
+    $('pesan').textContent = bukan(h);
     gertak = waktu;
-    S.salah(); S.bicara(`Bukan ${h.nama}. Coba lagi!`, 350);
+    S.salah(); S.bicara(bukan(h), 350);
     atur();
     return;
   }
@@ -126,7 +123,7 @@ function tebak(h, tombol) {
     $('bintang').setAttribute('aria-label', `${n} dari 3 bintang`);
     $('lanjut').textContent = ronde + 1 < urutan.length ? 'Lanjut' : 'Lihat hasil';
     jejak(); layar('jawab'); $('lanjut').focus({ preventScroll: true });
-    S.bicara(`${def.nama}. ${def.fakta}`, 1700);
+    S.bicara(jawaban(def), 1700);
   }, 900);
   // Hewan berikutnya dibentuk lebih awal supaya pergantian tidak tersendat.
   const berikut = urutan[ronde + 1];
@@ -134,13 +131,13 @@ function tebak(h, tombol) {
 }
 
 function lanjut() {
-  S.klik(); window.speechSynthesis?.cancel();
+  S.klik(); S.diam();
   $('lanjut').disabled = true;
   setTimeout(() => ($('lanjut').disabled = false), 700);
   ronde++;
   if (ronde < urutan.length) return tirai(babak);
   const total = hasil.reduce((a, h) => a + h.n, 0), maks = hasil.length * 3;
-  $('judulAkhir').textContent = total === maks ? 'Sempurna! Semua bintang terkumpul' : total >= maks * 0.7 ? set.hebat : set.tamat;
+  $('judulAkhir').textContent = total === maks ? SEMPURNA : total >= maks * 0.7 ? set.hebat : set.tamat;
   $('ringkas').textContent = `Kamu mendapat ${total} dari ${maks} bintang.`;
   $('album').innerHTML = hasil.map(({ def, n }) => `<li>${def.nama}<span class="bintang" role="img" aria-label="${n} bintang">${gambarBintang(n)}</span></li>`).join('');
   layar('akhir'); S.benar(); S.bicara($('judulAkhir').textContent, 500);
@@ -158,7 +155,7 @@ $('petunjuk').onclick = () => {
   $('pesan').textContent = urutan[ronde].petunjuk; $('petunjuk').hidden = true;
   S.bicara(urutan[ronde].petunjuk, 100); atur();
 };
-$('dengar').onclick = () => S.bicara([$('pesan').textContent, ...[...document.querySelectorAll('#pilihan button:not(:disabled)')].map((b) => b.textContent)].join(', '));
+$('dengar').onclick = () => S.bicara([$('pesan').textContent, ...[...document.querySelectorAll('#pilihan button:not(:disabled)')].map((b) => b.textContent)]);
 $('ulangSuara').onclick = () => { aksiMulai = waktu; S.bersuara(hasil.at(-1).def.suara); };
 $('suara').onclick = () => {
   const v = $('suara').getAttribute('aria-pressed') !== 'true';

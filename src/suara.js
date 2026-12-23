@@ -1,4 +1,6 @@
-// Semua bunyi dibuat langsung oleh Web Audio, tanpa file suara.
+// Efek bunyi dibuat langsung oleh Web Audio; kalimat memakai rekaman.
+import REKAMAN from 'rekaman';
+
 let ctx, utama, bising, hidup = true;
 
 export function mulaiSuara() {
@@ -17,7 +19,7 @@ export function mulaiSuara() {
 export function setelSuara(v) {
   hidup = v;
   if (utama) utama.gain.setTargetAtTime(v ? 0.8 : 0, ctx.currentTime, 0.03);
-  if (!v) window.speechSynthesis?.cancel();
+  if (!v) diam();
 }
 export const suasana = { malam: true };
 
@@ -104,14 +106,49 @@ function jangkrik() {
   for (let i = 0; i < 6; i++) nada('sine', [[0, 4300]], 0.011, 0.012, 0.05, ctx.currentTime + i * 0.075);
 }
 
-// Hanya berbicara bila perangkat punya suara Bahasa Indonesia; suara asing salah mengucapkannya.
+// Rekaman suara manusia-buatan dari rekaman/, disisipkan oleh build.mjs sebagai { kalimat: dataUrl }.
 const suaraId = () => window.speechSynthesis?.getVoices().find((v) => /^(id|in)([-_]|$)/i.test(v.lang));
-export const bisaBicara = () => !!suaraId();
-export function bicara(teks, tunda = 0) {
+export const bisaBicara = () => Object.keys(REKAMAN).length > 0 || !!suaraId();
+const siap = new Map();
+let giliran = 0, putaran = null;
+
+function muat(teks) {
+  if (!siap.has(teks)) {
+    const biner = atob(REKAMAN[teks].split(',')[1]);
+    siap.set(teks, ctx.decodeAudioData(Uint8Array.from(biner, (c) => c.charCodeAt(0)).buffer));
+  }
+  return siap.get(teks);
+}
+export function diam() {
+  giliran++;
+  window.speechSynthesis?.cancel();
+  try { putaran?.stop(); } catch { /* sudah berhenti */ }
+  putaran = null;
+}
+// Kalimat yang belum direkam memakai suara Indonesia bawaan perangkat, bila ada.
+function perangkat(teks) {
   const v = suaraId();
-  if (!v || !hidup) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(teks);
-  u.voice = v; u.lang = v.lang; u.rate = 0.92; u.pitch = 1.1;
-  setTimeout(() => hidup && speechSynthesis.speak(u), tunda);
+  if (!v) return Promise.resolve();
+  return new Promise((selesai) => {
+    const u = new SpeechSynthesisUtterance(teks);
+    u.voice = v; u.lang = v.lang; u.rate = 0.92; u.onend = u.onerror = selesai;
+    speechSynthesis.speak(u);
+  });
+}
+export async function bicara(teks, tunda = 0) {
+  diam();
+  if (!hidup || !ctx) return;
+  const saya = giliran;
+  if (tunda) await new Promise((r) => setTimeout(r, tunda));
+  for (const t of [teks].flat()) {
+    if (saya !== giliran) return;
+    if (!REKAMAN[t]) { await perangkat(t); continue; }
+    const isi = await muat(t);
+    if (saya !== giliran) return;
+    await new Promise((selesai) => {
+      putaran = ctx.createBufferSource();
+      putaran.buffer = isi; putaran.connect(utama); putaran.onended = selesai; putaran.start();
+    });
+    await new Promise((r) => setTimeout(r, 160));
+  }
 }
