@@ -1,6 +1,6 @@
 # hewan
 
-Tebak Hewan Buas: game 3D untuk anak. Cari hewan di kegelapan dengan senter, lalu tebak namanya. Dibuat dengan Three.js.
+Tebak Gambar 3D: game untuk anak. Cari hewan buas atau kendaraan di kegelapan dengan senter, lalu tebak namanya. Dibuat dengan Three.js.
 
 ## Main langsung
 
@@ -8,7 +8,7 @@ Buka `index.html` di browser. Tidak perlu internet atau server.
 
 ## Mengubah isi
 
-Nama, petunjuk, dan fakta hewan ada di bagian bawah `src/hewan.js`.
+Nama, petunjuk, dan fakta ada di bagian bawah `src/hewan.js` dan `src/kendaraan.js`.
 
 ```sh
 npm ci

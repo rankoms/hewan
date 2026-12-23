@@ -31,6 +31,8 @@ button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 #awal h1 { font-size: clamp(2.2rem, 8vw, 3.4rem); }
 #awal p { margin: 10px auto 18px; max-width: 34ch; color: var(--redup); text-wrap: pretty; }
 .utama { min-height: 56px; padding: 8px 34px; font-size: 1.35rem; border-radius: 18px; background: var(--senter); color: var(--tinta); }
+.mulai { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
+#awal .utama { flex: 1 1 200px; padding-inline: 12px; }
 .kecil { min-height: 46px; padding: 6px 18px; border-radius: 15px; background: #21435a; }
 .utama:active, .kecil:active, #pilihan button:active { transform: scale(.97); }
 
@@ -59,7 +61,7 @@ button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 #akhir { text-align: center; }
 #akhir h2 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
 #akhir p { color: var(--redup); }
-#album { list-style: none; padding: 0; margin: 14px 0 18px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+#album { list-style: none; padding: 0; margin: 14px 0 18px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 #album li { background: #1b394e; border-radius: 14px; padding: 8px 6px; font-weight: 700; line-height: 1.2; display: grid; gap: 3px; justify-items: center; font-size: 1rem; }
 #album .bintang svg { width: 19px; }
 
@@ -71,8 +73,10 @@ button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
   [data-layar="jawab"] #jawab { grid-template-columns: 1fr; }
   #jawab .alat { grid-column: 1; grid-row: auto; margin-top: 8px; }
   #jawab .utama { flex: 1; }
-  #album { grid-template-columns: repeat(2, 1fr); gap: 6px; }
-  #album li { padding: 5px; }
+  #album { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #album li { padding: 6px 3px; font-size: .95rem; align-content: space-between; }
+  #akhir .utama { flex: 1; padding-inline: 12px; }
+  #awal .utama { flex: 1 1 130px; font-size: 1.15rem; }
 }
 @media (max-height: 480px) {
   .lembar { padding: 10px 14px 12px; }

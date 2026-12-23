@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HEWAN } from './hewan.js';
+import { KENDARAAN, BAHAN } from './kendaraan.js';
 import { buatHewan } from './bentuk.js';
 import { buatDunia } from './dunia.js';
 import * as S from './suara.js';
@@ -26,12 +28,21 @@ senter.shadow.bias = -0.0008; senter.shadow.normalBias = 0.03;
 senter.shadow.camera.near = 2;
 scene.add(senter, senter.target);
 
-/* ---------- Hewan ---------- */
+// Pantulan halus untuk cat dan kaca kendaraan saja.
+const pantul = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+/* ---------- Gambar ---------- */
+const SET = {
+  hewan: { daftar: HEWAN, tanya: 'Hewan apa ini?', hebat: 'Hebat! Kamu kenal banyak hewan', tamat: 'Semua hewan sudah ditemukan!' },
+  kendaraan: { daftar: KENDARAAN, tanya: 'Kendaraan apa ini?', hebat: 'Hebat! Kamu kenal banyak kendaraan', tamat: 'Semua kendaraan sudah ditemukan!' },
+};
+const tempatDef = (d) => (d.laut ? 'laut' : d.tempat ?? 'hutan');
 const simpanan = new Map();
 function ambil(def) {
   if (!simpanan.has(def.id)) {
     performance.mark('b');
-    simpanan.set(def.id, buatHewan(def));
+    simpanan.set(def.id, def.buat ? def.buat(def) : buatHewan(def));
+    BAHAN.forEach((m) => (m.envMap = pantul));
     performance.measure('bentuk:' + def.id, 'b');
   }
   return simpanan.get(def.id);
@@ -40,12 +51,13 @@ let kini = null;
 function tampilkan(def) {
   if (kini) scene.remove(kini.akar);
   kini = ambil(def);
+  kini.akar.position.x = 0;
   scene.add(kini.akar);
   putar = 0; aksi = 0; aksiMulai = -99;
 }
 
 /* ---------- Permainan ---------- */
-let urutan = [], ronde = 0, salah = 0, dibantu = false, hasil = [], terkunci = false;
+let set = SET.hewan, urutan = [], ronde = 0, salah = 0, dibantu = false, hasil = [], terkunci = false;
 let siang = 0, siangTuju = 0, putar = 0, aksi = 0, aksiMulai = -99, waktu = 0, gertak = -99;
 
 const layar = (n) => { document.body.dataset.layar = n; atur(); };
@@ -58,9 +70,10 @@ const tirai = (fn) => {
   setTimeout(() => { fn(); requestAnimationFrame(() => requestAnimationFrame(() => $('tirai').classList.remove('tutup'))); }, 370);
 };
 
-function mulai() {
+function mulai(nama) {
+  if (nama) set = SET[nama];
   S.mulaiSuara(); S.klik();
-  urutan = kocok(HEWAN);
+  urutan = kocok(set.daftar);
   if (uji.get('hewan')) urutan.sort((a, b) => (b.id === uji.get('hewan')) - (a.id === uji.get('hewan')));
   ronde = 0; hasil = [];
   tirai(babak);
@@ -70,13 +83,13 @@ function babak() {
   const def = urutan[ronde];
   tampilkan(def);
   siang = siangTuju = 0; salah = 0; dibantu = false; terkunci = false;
-  S.suasana.malam = !def.laut;
+  S.suasana.malam = tempatDef(def) === 'hutan';
   geser.sentuh = -99;
   jejak();
-  $('pesan').textContent = 'Hewan apa ini?';
+  $('pesan').textContent = set.tanya;
   $('petunjuk').disabled = false; $('petunjuk').hidden = false;
   $('dengar').hidden = !S.bisaBicara();
-  const pilihan = kocok([def, ...kocok(HEWAN.filter((h) => h !== def && !h.laut)).slice(0, 3)]);
+  const pilihan = kocok([def, ...kocok(set.daftar.filter((h) => h !== def && !h.laut)).slice(0, 3)]);
   $('pilihan').replaceChildren(...pilihan.map((h) => {
     const b = document.createElement('button');
     b.textContent = h.nama; b.dataset.id = h.id;
@@ -84,7 +97,7 @@ function babak() {
     return b;
   }));
   layar('tanya');
-  S.bicara('Hewan apa ini?', 500);
+  S.bicara(set.tanya, 500);
 }
 
 function tebak(h, tombol) {
@@ -127,14 +140,17 @@ function lanjut() {
   ronde++;
   if (ronde < urutan.length) return tirai(babak);
   const total = hasil.reduce((a, h) => a + h.n, 0), maks = hasil.length * 3;
-  $('judulAkhir').textContent = total === maks ? 'Sempurna! Semua bintang terkumpul' : total >= maks * 0.7 ? 'Hebat! Kamu kenal banyak hewan' : 'Semua hewan sudah ditemukan!';
+  $('judulAkhir').textContent = total === maks ? 'Sempurna! Semua bintang terkumpul' : total >= maks * 0.7 ? set.hebat : set.tamat;
   $('ringkas').textContent = `Kamu mendapat ${total} dari ${maks} bintang.`;
   $('album').innerHTML = hasil.map(({ def, n }) => `<li>${def.nama}<span class="bintang" role="img" aria-label="${n} bintang">${gambarBintang(n)}</span></li>`).join('');
   layar('akhir'); S.benar(); S.bicara($('judulAkhir').textContent, 500);
   $('lagi').focus({ preventScroll: true });
 }
 
-$('mulai').onclick = $('lagi').onclick = mulai;
+$('mulaiHewan').onclick = () => mulai('hewan');
+$('mulaiKendaraan').onclick = () => mulai('kendaraan');
+$('lagi').onclick = () => mulai();
+$('ganti').onclick = () => { S.klik(); layar('awal'); $('mulaiHewan').focus({ preventScroll: true }); };
 $('lanjut').onclick = lanjut;
 $('petunjuk').onclick = () => {
   if (terkunci) return;
@@ -201,13 +217,14 @@ function gambar() {
 
   // Aksi: satu auman saat ketahuan, lalu berulang pelan.
   let u = waktu - aksiMulai;
-  if (siangTuju && u > 6 && !uji.get('diam')) { aksiMulai = waktu; u = 0; }
+  if (siangTuju && u > 7 && !uji.get('diam')) { aksiMulai = waktu; u = 0; }
   const g = waktu - gertak;
-  const tuju = u > 0 && u < 1.9 ? 1 : g < 0.45 ? 0.5 : 0;
+  const tuju = u > 0 && u < (def.lamaAksi ?? 1.9) ? 1 : g < 0.45 ? 0.5 : 0;
   aksi = THREE.MathUtils.damp(aksi, tuju, tuju ? 7 : 4, dt);
   def.gerak(kini.tulang, waktu, aksi, def);
   const hadap = def.hadap ?? (def.id === 'elang' ? -0.95 : def.id === 'kobra' ? -0.95 : -0.82);
   kini.akar.rotation.y = hadap + Math.sin(waktu * 0.35) * 0.28 + putar;
+  if (def.kendaraan) BAHAN.forEach((m) => (m.envMapIntensity = siang * 0.5));
   kini.mata.forEach((m) => (m.emissiveIntensity = THREE.MathUtils.lerp(0.85, 0.12, siang)));
 
   jk = jk ? THREE.MathUtils.damp(jk, jarakKam * (1 - siang * 0.03), 5, dt) : jarakKam;
@@ -232,15 +249,15 @@ function gambar() {
   senter.intensity = 7.5 * js * js * (1 - siang);
   senter.castShadow = siang < 0.95;
 
-  dunia.atur(def.laut ? 'laut' : 'hutan', siang, waktu);
+  dunia.atur(tempatDef(def), siang, waktu, def.kendaraan ? 0.3 : 1);
   // Kabut mengikuti jarak kamera supaya layar sempit tidak ikut berkabut.
   scene.fog.near += jk; scene.fog.far += jk;
   renderer.render(scene, camera);
 }
 
-tampilkan(HEWAN.find((h) => h.id === (uji.get('hewan') || 'harimau')));
+tampilkan([...HEWAN, ...KENDARAAN].find((h) => h.id === (uji.get('hewan') || 'harimau')));
 if (uji.get('terang')) siangTuju = siang = 1;
-if (uji.get('aksi')) { gertak = 1e9; aksiMulai = 0; }
+if (uji.get('aksi')) aksiMulai = 0;
 atur();
-document.fonts?.ready.then(atur);
+document.fonts?.load('700 20px "Baloo 2"').then(atur);
 renderer.setAnimationLoop(gambar);

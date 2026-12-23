@@ -57,7 +57,33 @@ function geram(dasar, lama, puncak) {
   for (const m of [1, 1.51, 0.5]) nada('sawtooth', [[0, dasar * m], [lama * 0.3, dasar * 1.5 * m], [lama, dasar * 0.6 * m]], 0, 0, lama, t, fl);
   desir('bandpass', 420, 0.8, puncak * 0.7, lama * 0.2, lama);
 }
+// Nada panjang yang volumenya rata, untuk sirene, klakson, dan mesin.
+function rata(tipe, titik, kuat, lama, { saring = 2400, t = ctx.currentTime, getar } = {}) {
+  const g = ctx.createGain(), fl = ctx.createBiquadFilter();
+  fl.type = 'lowpass'; fl.frequency.value = saring;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(kuat, t + 0.04);
+  g.gain.setValueAtTime(kuat, t + lama * 0.75); g.gain.linearRampToValueAtTime(0.0001, t + lama);
+  let ujung = fl;
+  if (getar) {
+    const a = ctx.createGain(), l = ctx.createOscillator(), d = ctx.createGain();
+    a.gain.value = 0.55; d.gain.value = 0.45; l.type = 'triangle';
+    l.frequency.setValueAtTime(getar, t); l.frequency.linearRampToValueAtTime(getar * 1.6, t + lama * 0.4); l.frequency.linearRampToValueAtTime(getar, t + lama);
+    l.connect(d).connect(a.gain); l.start(t); l.stop(t + lama); fl.connect(a); ujung = a;
+  }
+  ujung.connect(g).connect(utama);
+  nada(tipe, titik, 0, 0, lama, t, fl);
+}
+const naikTurun = (rendah, tinggi, tempo, kali) => Array.from({ length: kali * 2 + 1 }, (_, i) => [i * tempo, i % 2 ? tinggi : rendah]);
+const deru = (titik, lama, kuat = 0.16) => { for (const [m, v] of [[1, 1], [2.01, 0.5], [0.5, 0.8]]) rata('sawtooth', titik.map(([a, f]) => [a, f * m]), kuat * v, lama, { saring: 1900 }); desir('bandpass', 900, 0.6, kuat * 0.8, lama * 0.4, lama); };
 const BUNYI = {
+  mesin: () => { rata('sawtooth', [[0, 48], [0.7, 82], [2.6, 50]], 0.34, 2.8, { saring: 620, getar: 13 }); desir('bandpass', 240, 0.8, 0.4, 0.4, 2.8); },
+  mundur: () => { BUNYI.mesin(); for (let i = 0; i < 4; i++) rata('square', [[0, 1050]], 0.06, 0.32, { t: ctx.currentTime + 0.2 + i * 0.65 }); },
+  sirenePemadam: () => { rata('sawtooth', naikTurun(420, 980, 0.8, 2), 0.13, 3.2); rata('square', [[0, 185]], 0.1, 0.6, { saring: 900 }); },
+  sireneAmbulans: () => { for (let i = 0; i < 6; i++) rata('square', [[0, i % 2 ? 640 : 860]], 0.09, 0.5, { t: ctx.currentTime + i * 0.5, saring: 1800 }); },
+  sirenePolisi: () => rata('sawtooth', naikTurun(620, 1450, 0.2, 7), 0.12, 2.8),
+  telolet: () => [659, 784, 1047, 784, 659, 784, 1047, 1047].forEach((f, i) => { for (const m of [1, 1.26]) rata('square', [[0, f * m]], 0.055, i === 7 ? 0.7 : 0.19, { t: ctx.currentTime + i * 0.2, saring: 2600 }); }),
+  balap: () => deru([[0, 110], [0.6, 390], [0.68, 240], [1.3, 460], [1.38, 290], [2.1, 520], [2.9, 130]], 2.9),
+  motor: () => deru([[0, 150], [0.35, 420], [0.5, 200], [0.9, 520], [1.0, 350], [1.9, 680], [2.6, 190]], 2.6, 0.13),
   auman: () => geram(82, 2.1, 0.55),
   geraman: () => geram(58, 1.7, 0.6),
   desis: () => { desir('highpass', 4200, 0.5, 0.28, 0.12, 1.5); desir('bandpass', 7000, 2, 0.2, 0.3, 1.8); },

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1830">
-<title>Tebak Hewan Buas</title>
+<title>Tebak Gambar 3D</title>
 <style>/*CSS*/</style>
 </head>
 <body data-layar="awal">
-<canvas id="kanvas" aria-label="Pemandangan 3D dengan seekor hewan di kegelapan"></canvas>
+<canvas id="kanvas" aria-label="Pemandangan 3D dengan gambar tersembunyi di kegelapan"></canvas>
 <div id="tirai"></div>
 
 <header id="atas">
@@ -20,9 +20,12 @@
 
 <main>
   <section id="awal" class="lembar">
-    <h1>Tebak Hewan Buas</h1>
-    <p>Ada hewan bersembunyi di tempat gelap. Gerakkan senter untuk mencarinya, lalu tebak namanya.</p>
-    <button id="mulai" class="utama">Mulai</button>
+    <h1>Tebak Gambar 3D</h1>
+    <p>Ada yang bersembunyi di tempat gelap. Gerakkan senter untuk mencarinya, lalu tebak namanya.</p>
+    <div class="mulai">
+      <button id="mulaiHewan" class="utama">Hewan Buas</button>
+      <button id="mulaiKendaraan" class="utama">Kendaraan</button>
+    </div>
   </section>
 
   <section id="tanya" class="lembar">
@@ -49,7 +52,10 @@
     <h2 id="judulAkhir"></h2>
     <p id="ringkas"></p>
     <ul id="album"></ul>
-    <button id="lagi" class="utama">Main lagi</button>
+    <div class="mulai">
+      <button id="ganti" class="kecil">Pilih gambar lain</button>
+      <button id="lagi" class="utama">Main lagi</button>
+    </div>
   </section>
 </main>
 <script>/*JS*/</script>

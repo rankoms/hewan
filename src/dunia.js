@@ -5,6 +5,9 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 const acak = (a, b) => a + Math.random() * (b - a);
 const LANGIT = {
   hutan: { malam: ['#0a1830', '#1d3a4c'], siang: ['#5fb4e6', '#ffe3ad'], tanah: '#3f5a2c' },
+  kota: { malam: ['#0a1734', '#2b3558'], siang: ['#5fb4e6', '#ffe3ad'], tanah: '#555a61' },
+  proyek: { malam: ['#0a1830', '#33405a'], siang: ['#5fb4e6', '#ffe3ad'], tanah: '#a8794a' },
+  sirkuit: { malam: ['#0a1734', '#24385a'], siang: ['#4fabe6', '#d8efff'], tanah: '#4c5057' },
   laut: { malam: ['#04203a', '#08324a'], siang: ['#37b3dc', '#0d6f9e'], tanah: '#b59d6c' },
 };
 
@@ -27,7 +30,9 @@ export function buatDunia(scene) {
   scene.add(tanah);
 
   const hutan = new THREE.Group(), laut = new THREE.Group();
-  scene.add(hutan, laut);
+  const kota = new THREE.Group(), proyek = new THREE.Group(), sirkuit = new THREE.Group(), langitMalam = new THREE.Group();
+  const tempatnya = { hutan, laut, kota, proyek, sirkuit };
+  scene.add(hutan, laut, kota, proyek, sirkuit, langitMalam);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const banyak = (induk, geo, mat, n, atur, bayang = false) => {
     const m = new THREE.InstancedMesh(geo, mat, n);
@@ -94,9 +99,9 @@ export function buatDunia(scene) {
   const bintang = new THREE.BufferGeometry();
   bintang.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 260 }, () => { const a = acak(3.3, 6.1), y = acak(0.12, 0.8); return [Math.cos(a) * 50, y * 50, Math.sin(a) * 50]; }).flat(), 3));
   const bintangMat = new THREE.PointsMaterial({ color: 0xfff3d0, size: 2.2, sizeAttenuation: false, transparent: true, fog: false });
-  hutan.add(new THREE.Points(bintang, bintangMat));
+  langitMalam.add(new THREE.Points(bintang, bintangMat));
   const bulan = new THREE.Mesh(new THREE.SphereGeometry(2.3, 32, 20), new THREE.MeshBasicMaterial({ color: 0xffeec2, fog: false }));
-  bulan.position.set(12, 12.6, -40); hutan.add(bulan);
+  bulan.position.set(12, 12.6, -40); langitMalam.add(bulan);
 
   const titikBulat = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(0.35, '#ffffffaa'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
   const taburan = (induk, n, warna, size, isi) => {
@@ -121,6 +126,47 @@ export function buatDunia(scene) {
     const g = i % 10, s = g % 2 ? 1 : -1; P.set(s * (2 + g * 0.42), 0, -0.9 - (g * 1.7) % 3.6); const u = acak(0.4, 0.95); S.set(u * 1.3, u, u * 1.3); E.set(acak(-0.7, 0.7), 0, acak(-0.7, 0.7)); C.set(warnaKarang[g % 3]);
   }, true);
 
+  // Kota
+  const kubus = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const polos = (warna, r = 0.9) => new THREE.MeshStandardMaterial({ color: warna, roughness: r });
+  const benda = (induk, geo, mat, p, s = [1, 1, 1], rot = [0, 0, 0]) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.scale.set(...s); m.rotation.set(...rot); m.castShadow = m.receiveShadow = true; induk.add(m); return m;
+  };
+  const jendelaMat = ['#c9735a', '#d9b98a', '#7f9bb0', '#b8c0c4'].map((dinding) => {
+    const buat = (malam) => {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d');
+      x.fillStyle = malam ? '#000' : dinding; x.fillRect(0, 0, 128, 256);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) { x.fillStyle = malam ? (Math.random() < 0.4 ? '#ffc966' : '#000') : '#3a5468'; x.fillRect(9 + i * 30, 10 + j * 31, 20, 20); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    };
+    return new THREE.MeshStandardMaterial({ map: buat(false), emissiveMap: buat(true), emissive: 0xffffff, roughness: 0.9 });
+  });
+  for (let i = 0; i < 17; i++) { const dpn = i % 2; benda(kota, kubus, jendelaMat[i % 4], [(i - 8) * 1.75, 0, dpn ? -8 : -11.5], [acak(2, 2.6), dpn ? acak(2.4, 4.4) : acak(5, 8), 2]); }
+  benda(kota, kubus, polos(0x9da0a0), [0, 0, -5.4], [44, 0.14, 3.4]);
+  for (let i = -8; i <= 8; i++) benda(kota, kubus, polos(0xf1efe6), [i * 1.7, 0, 2.5], [0.95, 0.008, 0.12]).castShadow = false;
+  benda(kota, kubus, polos(0xf1efe6), [0, 0, -3.35], [44, 0.008, 0.09]).castShadow = false;
+  const bohlam = new THREE.MeshStandardMaterial({ color: 0xfff0c4, emissive: 0xffd98a });
+  for (const x of [-7.4, -3.5, 3.5, 7.4]) { benda(kota, new THREE.CylinderGeometry(0.04, 0.06, 3.1, 10), polos(0x2f363c), [x, 1.6, -4.1]); benda(kota, new THREE.SphereGeometry(0.17, 16, 12), bohlam, [x, 3.2, -4.1]); }
+  for (const x of [-5.4, -1.6, 1.7, 5.5]) { benda(kota, batang, polos(0x5d4330), [x, 0, -5.4], [0.32, 0.26, 0.32]); benda(kota, rimbun, polos(0x3f7d3a), [x, 1.75, -5.4], [0.75, 0.8, 0.75]); }
+
+  // Proyek
+  for (const [x, z, s, h] of [[-5.2, -5, 2.4, 1.5], [4.8, -5.5, 2.8, 1.7], [0.4, -8, 3.5, 1.5], [-9, -7, 3, 1.8], [9.5, -7, 3, 2]]) benda(proyek, rimbun, polos(0x8f6237, 1), [x, 0, z], [s, h, s * 0.8]);
+  for (const [x, z] of [[-3.3, -1.6], [-2.4, -2.5], [3.5, -1.5], [2.6, -2.7], [-4, 0.7], [4.3, 0.6]]) {
+    benda(proyek, new THREE.ConeGeometry(0.16, 0.5, 20), polos(0xf2641c, 0.6), [x, 0.27, z]); benda(proyek, new THREE.CylinderGeometry(0.075, 0.108, 0.13, 20), polos(0xffffff, 0.6), [x, 0.31, z]); benda(proyek, kubus, polos(0xf2641c, 0.6), [x, 0, z], [0.4, 0.04, 0.4]);
+  }
+  for (const s of [1, -1]) { for (let i = 0; i < 6; i++) benda(proyek, kubus, polos(i % 2 ? 0xffffff : 0xe33d25, 0.6), [s * 4.6 + (i - 2.5) * 0.3, 0.5, -3.1], [0.3, 0.24, 0.07]); for (const d of [-0.7, 0.7]) benda(proyek, kubus, polos(0x33383d), [s * 4.6 + d, 0, -3.1], [0.08, 0.75, 0.08]); }
+  { const kn = polos(0xf0b323, 0.6), x = -6.4, z = -12; benda(proyek, kubus, kn, [x, 0, z], [0.35, 9, 0.35]); benda(proyek, kubus, kn, [x + 2.6, 8.2, z], [9, 0.3, 0.3]); benda(proyek, kubus, polos(0x777d82), [x - 1.6, 7.5, z], [0.9, 0.8, 0.6]); benda(proyek, kubus, polos(0x222222), [x + 5, 5.4, z], [0.04, 2.8, 0.04]); benda(proyek, kubus, kn, [x + 5, 5, z], [0.7, 0.4, 0.4]); }
+  for (let i = 0; i < 6; i++) benda(proyek, new THREE.CylinderGeometry(0.26, 0.26, 2.2, 22, 1, false), polos(0x9aa3a8), [5.9 + [0, 0.54, 1.08, 0.27, 0.81, 0.54][i], [0.26, 0.26, 0.26, 0.72, 0.72, 1.18][i], -3.9], [1, 1, 1], [Math.PI / 2, 0, 0]);
+
+  // Sirkuit
+  for (let i = -16; i <= 16; i++) benda(sirkuit, kubus, polos(i % 2 ? 0xffffff : 0xd8231f, 0.7), [i * 0.7, 0, -2.9], [0.7, 0.05, 0.42]);
+  benda(sirkuit, kubus, polos(0x4b8b37), [0, 0, -6.2], [60, 0.03, 6.1]); benda(sirkuit, kubus, polos(0xffffff), [0, 0, 2.3], [44, 0.008, 0.1]).castShadow = false;
+  for (let i = -10; i <= 10; i++) for (let j = 0; j < 2; j++) benda(sirkuit, new THREE.TorusGeometry(0.19, 0.09, 10, 20), polos(i % 3 ? 0x232427 : j ? 0xffffff : 0xd8231f), [i * 0.62, 0.11 + j * 0.17, -4.3], [1, 1, 1], [Math.PI / 2, 0, 0]);
+  for (let j = 0; j < 6; j++) benda(sirkuit, kubus, polos(j % 2 ? 0x8a949c : 0xa8b1b8), [0, 0, -8 - j * 0.7], [26, 0.8 + j * 0.5, 0.7]);
+  banyak(sirkuit, new THREE.CapsuleGeometry(0.11, 0.2, 3, 8).translate(0, 0.2, 0), polos(0xffffff), 300, () => { const j = Math.floor(Math.random() * 6); P.set(acak(-12, 12), 0.8 + j * 0.5, -7.9 - j * 0.7); C.setHSL(Math.random(), 0.75, acak(0.35, 0.6)); });
+  for (const x of [-5.5, 5.5]) { benda(sirkuit, kubus, polos(0x30363c), [x, 0, -5], [0.14, 3.6, 0.14]); }
+  for (let i = 0; i < 22; i++) for (let j = 0; j < 2; j++) benda(sirkuit, kubus, polos((i + j) % 2 ? 0x16181a : 0xffffff, 0.7), [-5.25 + i * 0.5, 2.9 + j * 0.35, -5], [0.5, 0.35, 0.08]);
+
   const ambien = new THREE.HemisphereLight(), surya = new THREE.DirectionalLight(0xfff0d0, 0), rim = new THREE.DirectionalLight(0x8fb8ff, 0.5);
   surya.position.set(3.5, 7, 5); surya.castShadow = true; surya.shadow.mapSize.set(2048, 2048); surya.shadow.bias = -0.0006; surya.shadow.normalBias = 0.03;
   Object.assign(surya.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 20 });
@@ -129,17 +175,19 @@ export function buatDunia(scene) {
 
   const a1 = new THREE.Color(), a2 = new THREE.Color();
   return {
-    atur(tempat, siang, t) {
+    atur(tempat, siang, t, redup = 1) {
       const L = LANGIT[tempat], sea = tempat === 'laut';
-      hutan.visible = !sea; laut.visible = sea; angin.value = t;
+      for (const n in tempatnya) tempatnya[n].visible = n === tempat;
+      langitMalam.visible = !sea; jendelaMat.forEach((m) => (m.emissiveIntensity = (1 - siang) * 0.9)); bohlam.emissiveIntensity = (1 - siang) * 2.2;
+      angin.value = t;
       grad.atas.value.copy(a1.set(L.malam[0])).lerp(a2.set(L.siang[0]), siang);
       grad.bawah.value.copy(a1.set(L.malam[1])).lerp(a2.set(L.siang[1]), siang);
       scene.fog.color.copy(grad.bawah.value); scene.fog.near = sea ? 6 : 9; scene.fog.far = sea ? 22 : 34;
       tanahMat.color.set(L.tanah);
       ambien.color.set(sea ? 0x9fe4ff : 0xbfd8ff).lerp(a1.set(0xffffff), siang * 0.6); ambien.groundColor.set(0x3a4a3a);
-      ambien.intensity = 0.16 + siang * 1.7;
+      ambien.intensity = 0.16 * redup + siang * 1.7;
       surya.intensity = siang * 3.2; surya.castShadow = siang > 0.02;
-      rim.intensity = 0.55 + siang * 0.5;
+      rim.intensity = 0.55 * redup + siang * 0.5;
       bintangMat.opacity = 1 - siang; bulan.visible = siang < 0.5; bulan.position.y = 12.6 - siang * 22;
       kunang.m.opacity = (1 - siang) * (0.65 + 0.35 * Math.sin(t * 2)); buih.m.opacity = 0.35 + siang * 0.4;
       kunang.maju(t); buih.maju(t);
